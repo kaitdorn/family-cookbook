@@ -1,9 +1,25 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="christmas">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dorn Family Recipes</title>
+<meta name="description" content="The Dorn family recipe collection.">
+<meta name="theme-color" content="#123524">
+<!-- picks the theme BEFORE the page paints, so there's no flash of the wrong
+     colors. christmas turns itself on Nov 15 - Jan 6 unless you've used the
+     toggle in the nav bar, in which case your choice wins. -->
+<script>
+(function(){
+  var t;
+  try { t = localStorage.getItem('dorn_theme'); } catch (e) { t = null; }
+  if (t !== 'christmas' && t !== 'classic') {
+    var d = new Date(), m = d.getMonth(), day = d.getDate();
+    t = ((m === 10 && day >= 15) || m === 11 || (m === 0 && day <= 6)) ? 'christmas' : 'classic';
+  }
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- trimmed from 9 font families down to 6. dropped Archivo Black, Oswald and
@@ -11,16 +27,34 @@
      were costing a few hundred KB on first load, mostly on phones. -->
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Shrikhand&family=Special+Elite&family=Permanent+Marker&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  :root{
-    /* new retro print palette */
+  /* ─────────────────────────────────────────────────────────────
+     TWO PALETTES, ONE SET OF VARIABLE NAMES.
+     everything in the stylesheet below reads from these variables,
+     so switching themes is just swapping this block. if you want to
+     tweak a color, change it HERE and it updates everywhere.
+     ───────────────────────────────────────────────────────────── */
+  html[data-theme="classic"]{
+    /* the original retro print palette */
     --paper:#F4EAD0; --paper-2:#EFE3C6; --paper-3:#E7D9B6;
     --ink:#2B2117; --ink-soft:#6f5f48;
     --orange:#C8642B; --olive:#6F7A3A; --teal:#2C7E76; --brick:#C03A2B;
     --mustard:#E2A52C; --navy:#283A56; --pink:#D98D93;
     --line:#D8C9A6;
+  }
+  html[data-theme="christmas"]{
+    /* christmas edition: cream paper, cranberry, evergreen, brass */
+    --paper:#F3ECDC; --paper-2:#FCF7EA; --paper-3:#E8DFC9;
+    --ink:#1E2B22; --ink-soft:#5A6B5C;
+    --orange:#D4442F; --olive:#1F5B3A; --teal:#2E6E5B; --brick:#B3202C;
+    --mustard:#C99A2E; --navy:#123524; --pink:#E2A0A6;
+    --line:#D5CDB8;
+  }
+  :root{
     --font-display:'Shrikhand',Georgia,serif;
     --font-body:'Fraunces',Georgia,serif;
     --font-mono:'Space Mono','Courier New',monospace;
+  }
+  html{
     /* legacy aliases so any older inline styles still render on-brand */
     --cream:var(--paper); --parchment:var(--paper-2); --warm-tan:var(--line);
     --brown:var(--ink-soft); --dark-brown:var(--navy); --rust:var(--brick);
@@ -34,6 +68,21 @@
 
   /* screen-reader-only text: invisible on screen, still read aloud */
   .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  /* headings get focus on page change so screen readers announce the new page.
+     they're tabindex="-1" so the outline only shows when we move focus there. */
+  [data-page-title]:focus{outline:none}
+
+  /* ── snow ── */
+  /* sits above everything except real dialogs, never catches clicks.
+     JS only fills this in when the christmas theme is on AND the visitor
+     hasn't asked for reduced motion. */
+  #snow{position:fixed;inset:0;pointer-events:none;z-index:1001;overflow:hidden}
+  .flake{position:absolute;top:-6vh;border-radius:50%;background:#FBFDFF;box-shadow:0 1px 2px rgba(18,53,36,.18);animation-name:snowfall;animation-timing-function:linear;animation-iteration-count:infinite}
+  @keyframes snowfall{
+    from{transform:translate3d(0,-6vh,0)}
+    to{transform:translate3d(var(--drift,0px),108vh,0)}
+  }
 
   /* ── buttons ── */
   .btn-primary{font-family:var(--font-mono);font-size:.8rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;background:var(--brick);color:var(--paper);border:none;padding:.85rem 1.8rem;border-radius:3px;cursor:pointer;box-shadow:2px 3px 0 rgba(43,33,23,.25);transition:transform .12s,box-shadow .12s,background .15s}
@@ -54,17 +103,41 @@
   #pw-error{color:var(--brick);font-family:var(--font-mono);font-size:.72rem;margin-bottom:.75rem;min-height:1em}
   .btn-enter{width:100%;padding:.8rem;background:var(--brick);color:var(--paper);border:none;border-radius:3px;font-family:var(--font-mono);font-size:.8rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:background .2s}
   .btn-enter:hover{background:var(--orange)}
+  /* a sprig of holly over the login card at christmas */
+  .pw-sprig{display:none;margin:0 auto .75rem;width:54px;height:30px}
+  html[data-theme="christmas"] .pw-sprig{display:block}
+  html[data-theme="christmas"] .pw-divider{border:none;height:5px;background:repeating-linear-gradient(135deg,var(--brick) 0 7px,var(--paper) 7px 14px);border-radius:3px}
 
   #site{display:none;min-height:100vh}
 
   /* ── nav ── */
   nav{background:var(--navy);padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:70px;flex-wrap:wrap;border-bottom:4px solid var(--brick)}
   .nav-logo{display:flex;align-items:center;padding:.45rem 0;flex-shrink:1;min-width:0;cursor:pointer;background:none;border:none;border-radius:3px}
-  .nav-links{display:flex;gap:.3rem;flex-shrink:0;flex-wrap:wrap}
+  .nav-links{display:flex;gap:.3rem;flex-shrink:0;flex-wrap:wrap;align-items:center}
   .nav-btn{background:none;border:none;color:rgba(244,234,208,.72);font-family:var(--font-mono);font-size:clamp(.66rem,2.3vw,.74rem);font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:.5rem .7rem;cursor:pointer;border-radius:3px;transition:color .18s,background .18s;white-space:nowrap}
   .nav-btn:hover{color:var(--paper);background:rgba(255,255,255,.08)}
   .nav-btn.active{color:var(--navy);background:var(--mustard)}
   @media (max-width:400px){nav{padding:.5rem 1rem}.nav-btn{padding:.4rem .5rem}}
+
+  /* little tree button that flips the christmas theme on and off */
+  .theme-toggle{display:flex;align-items:center;gap:.35rem;background:none;border:1.5px solid rgba(244,234,208,.3);border-radius:3px;color:rgba(244,234,208,.8);font-family:var(--font-mono);font-size:.6rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:.35rem .55rem;margin-left:.3rem;cursor:pointer;transition:color .18s,border-color .18s,background .18s}
+  .theme-toggle:hover{color:var(--paper);border-color:var(--mustard);background:rgba(255,255,255,.08)}
+  .theme-toggle svg{width:13px;height:13px;flex-shrink:0}
+  html[data-theme="classic"] .theme-toggle{opacity:.72}
+  @media (max-width:560px){.theme-toggle .tt-label{display:none}}
+
+  /* ── string of lights under the nav bar (christmas only) ── */
+  .lights{position:relative;height:20px;background:var(--navy);border-bottom:4px solid var(--brick);display:flex;align-items:flex-start;justify-content:center;gap:clamp(.7rem,3vw,1.3rem);overflow:hidden}
+  .lights::before{content:'';position:absolute;top:3px;left:0;right:0;height:2px;background:rgba(244,234,208,.22)}
+  .bulb{position:relative;width:8px;height:11px;margin-top:4px;border-radius:40% 40% 55% 55%;animation:twinkle 3.2s ease-in-out infinite}
+  .bulb:nth-child(5n+1){background:#E8424A;box-shadow:0 0 7px rgba(232,66,74,.75)}
+  .bulb:nth-child(5n+2){background:#E8C45A;box-shadow:0 0 7px rgba(232,196,90,.75)}
+  .bulb:nth-child(5n+3){background:#5FBF8A;box-shadow:0 0 7px rgba(95,191,138,.75)}
+  .bulb:nth-child(5n+4){background:#8FC9E8;box-shadow:0 0 7px rgba(143,201,232,.75)}
+  .bulb:nth-child(5n+5){background:#F0EADA;box-shadow:0 0 7px rgba(240,234,218,.8)}
+  @keyframes twinkle{0%,100%{opacity:1}45%{opacity:.35}}
+  html[data-theme="classic"] .lights{display:none}
+  html[data-theme="christmas"] nav{border-bottom:none}
 
   .page{display:none}.page.active{display:block}
 
@@ -74,12 +147,15 @@
   .ransom-nav .rn-word{display:flex;flex-wrap:wrap;align-items:center}
   .scrap{display:inline-block;line-height:.9;position:relative;border-radius:2px}
   .ransom-nav .scrap{font-size:clamp(.82rem,3.2vw,1.1rem);padding:.2em .18em .05em;margin:0 .01em;border:0.5px solid rgba(244,234,208,.16);box-shadow:1px 1px 0 rgba(0,0,0,.4)}
-  .hero-eyebrow{font-family:var(--font-mono);font-size:.72rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--brick);margin-bottom:1.25rem}
+  .hero-eyebrow{font-family:var(--font-mono);font-size:.72rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--brick);margin-bottom:.4rem}
+  .hero-season{display:none;font-family:var(--font-display);font-size:1.05rem;color:var(--olive);margin-bottom:1rem;letter-spacing:.02em}
+  html[data-theme="christmas"] .hero-season{display:block}
+  html[data-theme="classic"] .hero-eyebrow{margin-bottom:1.25rem}
   .quote-wrap{max-width:640px;margin:0 auto 1.1rem;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center}
   .quote-text{font-family:var(--font-body);font-weight:500;font-style:italic;font-size:clamp(1.3rem,3.4vw,1.9rem);color:var(--ink);line-height:1.4;margin-bottom:.75rem;transition:opacity .6s}
   .quote-text.fade,.quote-attr.fade{opacity:0}
   .quote-attr{font-family:var(--font-mono);font-size:.7rem;color:var(--brick);letter-spacing:.12em;text-transform:uppercase;transition:opacity .6s}
-  .quote-dots{display:flex;gap:7px;justify-content:center;margin-bottom:1.75rem}
+  .quote-dots{display:flex;gap:7px;justify-content:center;margin-bottom:1.75rem;flex-wrap:wrap}
   .qdot{width:9px;height:9px;border-radius:50%;background:var(--line);cursor:pointer;border:none;padding:0;transition:background .3s,transform .2s}
   .qdot.active{background:var(--brick);transform:scale(1.15)}
   .hero-btns{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}
@@ -92,14 +168,16 @@
   .stat-card:nth-child(2){transform:rotate(1deg)}
   .stat-card:nth-child(3){transform:rotate(-.5deg)}
   .stat-card .stat-num{font-family:var(--font-display);font-size:2.4rem;display:block;line-height:1}
-  .stat-card:nth-child(1) .stat-num{color:var(--orange)}
+  .stat-card:nth-child(1) .stat-num{color:var(--brick)}
   .stat-card:nth-child(2) .stat-num{color:var(--teal)}
-  .stat-card:nth-child(3) .stat-num{color:var(--brick)}
+  .stat-card:nth-child(3) .stat-num{color:var(--olive)}
   .stat-card .stat-label{font-family:var(--font-mono);font-size:.64rem;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-soft);margin-top:.4rem}
 
   .recent-section{max-width:980px;margin:0 auto 3.5rem;padding:0 1.5rem}
   .section-title{font-family:var(--font-display);font-size:clamp(1.5rem,4vw,2rem);color:var(--ink);margin-bottom:.4rem;line-height:1.1;font-weight:400}
   .section-rule{border:none;border-top:2px solid var(--ink);margin:.6rem 0 1.5rem}
+  /* candy-cane rules at christmas */
+  html[data-theme="christmas"] .section-rule{border-top:none;height:6px;border-radius:3px;background:repeating-linear-gradient(135deg,var(--brick) 0 8px,var(--paper-2) 8px 16px)}
 
   /* ── recipe cards ── */
   #home-recent,.recipe-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1.7rem 1.25rem;padding-top:.6rem}
@@ -116,6 +194,11 @@
   .recipe-card:nth-child(5n+3){--clip:#283A56}
   .recipe-card:nth-child(5n+4){--clip:#E2A52C}
   .recipe-card:nth-child(5n+5){--clip:#2C7E76}
+  html[data-theme="christmas"] .recipe-card:nth-child(5n+1){--clip:#1F5B3A}
+  html[data-theme="christmas"] .recipe-card:nth-child(5n+2){--clip:#B3202C}
+  html[data-theme="christmas"] .recipe-card:nth-child(5n+3){--clip:#C99A2E}
+  html[data-theme="christmas"] .recipe-card:nth-child(5n+4){--clip:#2E6E5B}
+  html[data-theme="christmas"] .recipe-card:nth-child(5n+5){--clip:#8A1B24}
   .recipe-card .card-category{font-family:var(--font-mono);font-size:.62rem;text-transform:uppercase;letter-spacing:.1em;color:var(--brick);margin-bottom:.45rem;font-weight:700}
   .recipe-card .card-title{font-family:var(--font-display);font-size:1.25rem;color:var(--ink);margin-bottom:.55rem;line-height:1.12;font-weight:400}
   .recipe-card .card-meta{font-family:var(--font-mono);font-size:.64rem;color:var(--ink-soft);display:flex;gap:.85rem;flex-wrap:wrap;letter-spacing:.02em}
@@ -136,18 +219,20 @@
   .cat-btn::before{content:'';position:absolute;left:.6rem;top:50%;transform:translateY(-50%);width:7px;height:7px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
   .cat-btn:hover{transform:translateY(-1px);box-shadow:2px 3px 0 rgba(43,33,23,.2)}
   .cat-btn.active{outline-color:var(--ink);transform:translateY(-1px) scale(1.04)}
-  .cat-btn:nth-child(6n+1){background:var(--mustard);color:#3a2a06}
-  .cat-btn:nth-child(6n+2){background:var(--teal);color:#eafff8}
-  .cat-btn:nth-child(6n+3){background:var(--pink);color:#3a1c20}
-  .cat-btn:nth-child(6n+4){background:var(--orange);color:#2b1a0e}
-  .cat-btn:nth-child(6n+5){background:var(--navy);color:#e7eefb}
-  .cat-btn:nth-child(6n){background:var(--olive);color:#f1f4e2}
+  /* every sticker color is paired with text that actually contrasts against it */
+  .cat-btn:nth-child(6n+1){background:var(--mustard);color:var(--ink)}
+  .cat-btn:nth-child(6n+2){background:var(--teal);color:var(--paper)}
+  .cat-btn:nth-child(6n+3){background:var(--pink);color:var(--ink)}
+  .cat-btn:nth-child(6n+4){background:var(--brick);color:var(--paper)}
+  .cat-btn:nth-child(6n+5){background:var(--navy);color:var(--paper)}
+  .cat-btn:nth-child(6n){background:var(--olive);color:var(--paper)}
   .recipes-count{font-family:var(--font-mono);font-size:.7rem;color:var(--ink-soft);margin-bottom:1.25rem;letter-spacing:.08em;text-transform:uppercase}
+  .list-actions{display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1.25rem}
   .no-results{text-align:center;padding:3rem;color:var(--ink-soft);font-style:italic;font-size:1.05rem;font-family:var(--font-body)}
 
   /* ── detail ── */
   .recipe-detail{max-width:1000px;margin:0 auto;padding:2.5rem 1.5rem}
-  .detail-category{display:inline-block;font-family:var(--font-mono);font-size:.66rem;text-transform:uppercase;letter-spacing:.1em;color:#eafff8;background:var(--teal);padding:.28rem .6rem;border-radius:3px;margin-bottom:.85rem;font-weight:700}
+  .detail-category{display:inline-block;font-family:var(--font-mono);font-size:.66rem;text-transform:uppercase;letter-spacing:.1em;color:var(--paper);background:var(--teal);padding:.28rem .6rem;border-radius:3px;margin-bottom:.85rem;font-weight:700}
   .detail-title{font-family:var(--font-display);font-size:clamp(2rem,5.5vw,3.2rem);color:var(--ink);margin-bottom:.75rem;line-height:1.05;font-weight:400}
   .detail-meta{display:flex;gap:1.25rem;font-family:var(--font-mono);font-size:.68rem;color:var(--ink-soft);letter-spacing:.06em;text-transform:uppercase;border-top:2px solid var(--line);border-bottom:2px solid var(--line);padding:.7rem 0;margin:1rem 0 2rem;flex-wrap:wrap}
   .detail-grid{display:grid;grid-template-columns:1fr 2fr;gap:2.5rem}
@@ -177,6 +262,8 @@
   .form-label{display:block;font-family:var(--font-mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-soft);margin-bottom:.45rem;font-weight:700}
   .form-input,.form-select,.form-textarea{width:100%;padding:.7rem 1rem;border:2px solid var(--line);border-radius:3px;background:var(--paper-2);font-family:var(--font-body);font-size:1rem;color:var(--ink);outline:none;transition:border-color .2s}
   .form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--brick)}
+  /* a missing required field gets outlined when you try to save */
+  .form-input.field-error,.form-select.field-error,.form-textarea.field-error{border-color:var(--brick);background:#fdf0ee}
   .form-textarea{resize:vertical;min-height:100px;line-height:1.6}
   .form-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem}
   @media (max-width:520px){.form-row{grid-template-columns:1fr}}
@@ -190,10 +277,10 @@
   .form-btn-row{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}
 
   /* ── a11y ── */
-  .nav-btn:focus-visible,.nav-logo:focus-visible,.btn-primary:focus-visible,.btn-secondary:focus-visible,.btn-enter:focus-visible,.cat-btn:focus-visible,.recipe-card:focus-visible,.btn-action:focus-visible,.back-btn:focus-visible,.qdot:focus-visible,.search-input:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
-  .nav-btn:focus-visible,.nav-logo:focus-visible{outline-color:var(--mustard)}
+  .nav-btn:focus-visible,.nav-logo:focus-visible,.theme-toggle:focus-visible,.btn-primary:focus-visible,.btn-secondary:focus-visible,.btn-enter:focus-visible,.cat-btn:focus-visible,.recipe-card:focus-visible,.btn-action:focus-visible,.back-btn:focus-visible,.qdot:focus-visible,.search-input:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+  .nav-btn:focus-visible,.nav-logo:focus-visible,.theme-toggle:focus-visible{outline-color:var(--mustard)}
   @media (prefers-reduced-motion:reduce){
-    *{transition:none !important}
+    *{transition:none !important;animation:none !important}
     .recipe-card,.stat-card{transform:none !important}
   }
 
@@ -214,7 +301,7 @@
   .editor-inbox{margin-top:1rem}
   .inbox-item{background:var(--paper-2);border:1.5px solid var(--line);border-radius:4px;padding:1rem 1.1rem;margin-bottom:1rem;box-shadow:2px 3px 0 rgba(43,33,23,.1)}
   .inbox-item .ii-top{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:.5rem}
-  .inbox-item .ii-cat{font-family:var(--font-mono);font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;color:#eafff8;background:var(--teal);padding:.2rem .55rem;border-radius:2px;font-weight:700}
+  .inbox-item .ii-cat{font-family:var(--font-mono);font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;color:var(--paper);background:var(--teal);padding:.2rem .55rem;border-radius:2px;font-weight:700}
   .inbox-item .ii-cat.none{background:var(--line);color:var(--ink-soft)}
   .inbox-item .ii-date{font-family:var(--font-mono);font-size:.64rem;color:var(--ink-soft);letter-spacing:.04em}
   .inbox-item .ii-text{font-family:var(--font-body);font-size:1rem;color:var(--ink);line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -223,9 +310,11 @@
 
   /* ── print ── */
   @media print{
-    #password-screen,nav,.back-btn,.recipe-actions,.editor-dot,body::before{display:none !important}
+    #password-screen,nav,.lights,#snow,.theme-toggle,.back-btn,.recipe-actions,.list-actions,.editor-dot,body::before{display:none !important}
     body{background:#fff !important}
-    #site{display:block !important}
+    /* only reveal the site if the password was actually entered - printing the
+       login screen shouldn't dump the whole collection onto paper */
+    body.unlocked #site{display:block !important}
     /* only hide the pages that AREN'T open. printing from Home used to print
        whatever recipe you'd last looked at, which was a fun surprise. */
     .page:not(.active){display:none !important}
@@ -237,15 +326,27 @@
 </head>
 <body>
 
+<!-- snowflakes get injected here by JS, christmas theme only -->
+<div id="snow" aria-hidden="true"></div>
+
 <div id="password-screen">
   <div class="pw-box">
+    <svg class="pw-sprig" viewBox="0 0 54 30" fill="none" aria-hidden="true">
+      <path d="M27 21c-5-1-9-5-10-10 5 1 9 5 10 10z" fill="#1F5B3A"/>
+      <path d="M27 21c5-1 9-5 10-10-5 1-9 5-10 10z" fill="#2E6E5B"/>
+      <path d="M27 22c-4 1-8 0-11-3 4-1 8 0 11 3z" fill="#1F5B3A"/>
+      <path d="M27 22c4 1 8 0 11-3-4-1-8 0-11 3z" fill="#2E6E5B"/>
+      <circle cx="24" cy="26" r="3" fill="#B3202C"/>
+      <circle cx="30" cy="26" r="3" fill="#B3202C"/>
+      <circle cx="27" cy="22" r="2.6" fill="#8A1B24"/>
+    </svg>
     <div class="logo-text">Family Recipes</div>
     <div class="subtitle">Our Family Recipe Collection :)</div>
     <hr class="pw-divider">
     <label class="pw-label" for="pw-input">password</label>
-    <input type="password" id="pw-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkPw()">
+    <input type="password" id="pw-input" autocomplete="current-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkPw()">
     <div id="pw-error" role="alert"></div>
-    <button class="btn-enter" onclick="checkPw()">Enter the Kitchen</button>
+    <button type="button" class="btn-enter" onclick="checkPw()">Enter the Kitchen</button>
   </div>
 </div>
 
@@ -256,25 +357,32 @@
       <span class="sr-only">Dorn Family Recipes — go to home</span>
     </button>
     <div class="nav-links">
-      <button class="nav-btn active" onclick="showPage('home')">Home</button>
-      <button class="nav-btn" onclick="showPage('recipes')">Recipes</button>
-      <button class="nav-btn" onclick="showPage('add')">Add Recipe</button>
-      <button class="nav-btn" onclick="showPage('suggestions')">Suggestions</button>
+      <button type="button" class="nav-btn active" onclick="showPage('home')">Home</button>
+      <button type="button" class="nav-btn" onclick="showPage('recipes')">Recipes</button>
+      <button type="button" class="nav-btn" onclick="showPage('add')">Add Recipe</button>
+      <button type="button" class="nav-btn" onclick="showPage('suggestions')">Suggestions</button>
+      <button type="button" class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.2 5H8.8L12 2zm0 4.6L16.4 13H7.6L12 6.6zM12 11l5.6 8H6.4L12 11zm-1.4 8.6h2.8V22h-2.8v-2.4z"/></svg>
+        <span class="tt-label">Christmas on</span>
+        <span class="sr-only">Toggle the Christmas theme</span>
+      </button>
     </div>
   </nav>
+  <div class="lights" id="lights" aria-hidden="true"></div>
 
   <!-- HOME PAGE -->
   <div id="page-home" class="page active">
     <div class="home-hero">
-      <h1 class="hero-eyebrow">The Dorn Family Cookbook</h1>
+      <h1 class="hero-eyebrow" data-page-title tabindex="-1">The Dorn Family Cookbook</h1>
+      <div class="hero-season">Christmas Edition</div>
       <div class="quote-wrap">
         <div class="quote-text" id="quote-text"></div>
         <div class="quote-attr" id="quote-attr"></div>
       </div>
       <div class="quote-dots" id="quote-dots"></div>
       <div class="hero-btns">
-        <button class="btn-primary" onclick="showPage('recipes')">Browse Recipes</button>
-        <button class="btn-secondary" onclick="showPage('add')">Add a Recipe</button>
+        <button type="button" class="btn-primary" onclick="showPage('recipes')">Browse Recipes</button>
+        <button type="button" class="btn-secondary" onclick="showPage('add')">Add a Recipe</button>
       </div>
     </div>
     <div class="home-grid">
@@ -292,7 +400,7 @@
   <!-- RECIPES PAGE -->
   <div id="page-recipes" class="page">
     <div class="recipes-page">
-      <div class="page-header"><h1 class="section-title">All Recipes</h1><hr class="section-rule"></div>
+      <div class="page-header"><h1 class="section-title" data-page-title tabindex="-1">All Recipes</h1><hr class="section-rule"></div>
       <div class="search-bar-wrap">
         <label class="sr-only" for="search-input">Search recipes</label>
         <input type="text" class="search-input" id="search-input" placeholder="Search by name, ingredient, or cook…" oninput="filterRecipes()">
@@ -304,6 +412,15 @@
       <h2 class="filter-heading" id="course-filters-label">Course</h2>
       <div class="cat-filters" id="course-filters" role="group" aria-labelledby="course-filters-label"></div>
       <div class="recipes-count" id="recipes-count" role="status"></div>
+      <div class="list-actions">
+        <!-- makes one PDF out of whatever is currently showing. filter down to
+             Cookies and you get a cookie booklet; clear the filters and you get
+             the whole cookbook. -->
+        <button type="button" class="btn-action" id="cookbook-btn" onclick="downloadCookbookPDF()">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A1.5 1.5 0 015.5 4H11v16H5.5A1.5 1.5 0 014 18.5v-13zM20 5.5A1.5 1.5 0 0018.5 4H13v16h5.5a1.5 1.5 0 001.5-1.5v-13z"/></svg>
+          Make a PDF cookbook
+        </button>
+      </div>
       <div class="recipe-cards" id="recipes-grid"></div>
       <div class="no-results" id="no-results" style="display:none;">No recipes found — try a different search.</div>
     </div>
@@ -312,18 +429,18 @@
   <!-- RECIPE DETAIL PAGE -->
   <div id="page-detail" class="page">
     <div class="recipe-detail">
-      <button class="back-btn" onclick="goBack()">&#8592; Back</button>
+      <button type="button" class="back-btn" onclick="goBack()">&#8592; Back</button>
       <div class="recipe-actions">
-        <button class="btn-action" id="download-btn" onclick="downloadRecipePDF()" title="Save as PDF">
+        <button type="button" class="btn-action" id="download-btn" onclick="downloadRecipePDF()" title="Save as PDF">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
           Download PDF
         </button>
         <!-- these two only appear once the editor password has been entered -->
-        <button class="btn-action" id="edit-btn" style="display:none;" onclick="startEditRecipe()">
+        <button type="button" class="btn-action" id="edit-btn" style="display:none;" onclick="startEditRecipe()">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
           Edit
         </button>
-        <button class="btn-action btn-danger" id="delete-btn" style="display:none;" onclick="deleteCurrentRecipe()">
+        <button type="button" class="btn-action btn-danger" id="delete-btn" style="display:none;" onclick="deleteCurrentRecipe()">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
           Delete
         </button>
@@ -335,7 +452,7 @@
   <!-- ADD / EDIT RECIPE PAGE -->
   <div id="page-add" class="page">
     <div class="add-page">
-      <h1 class="section-title" id="add-heading">Add a New Recipe</h1>
+      <h1 class="section-title" id="add-heading" data-page-title tabindex="-1">Add a New Recipe</h1>
       <hr class="section-rule" style="margin-bottom:2rem">
       <div class="edit-banner" id="edit-banner">Editing <strong id="edit-banner-name"></strong>. Your changes replace what's saved.</div>
       <div class="success-msg" id="success-msg" role="status">Recipe saved! Find it in the Recipes page.</div>
@@ -353,7 +470,7 @@
             <option>Beverage</option><option>Beef</option><option>Bread</option><option>Breakfast</option>
             <option>Cake</option><option>Candy &amp; Confections</option><option>Casserole</option><option>Chicken</option>
             <option>Cookies</option><option>Dip</option><option>Dressing</option>
-            <option>Fish</option><option>Pasta</option><option>Pastries</option><option>Port</option>
+            <option>Fish</option><option>Pasta</option><option>Pastries</option><option>Pork</option>
             <option>Rice</option><option>Salad</option><option>Salsa</option><option>Sandwich</option>
             <option>Sauce</option><option>Soup</option><option>Steak</option>
             <option>Vegetarian</option><option>Other</option>
@@ -398,8 +515,8 @@
         <textarea class="form-textarea" id="f-notes" rows="3" placeholder="Any family notes, tips, or the story behind this recipe..."></textarea>
       </div>
       <div class="form-btn-row">
-        <button class="btn-primary" id="save-btn" onclick="saveRecipe()" style="padding:0.9rem 2.5rem;font-size:0.95rem;">Save Recipe</button>
-        <button class="btn-secondary" id="cancel-edit-btn" style="display:none;padding:0.9rem 2rem;" onclick="cancelEdit()">Cancel</button>
+        <button type="button" class="btn-primary" id="save-btn" onclick="saveRecipe()" style="padding:0.9rem 2.5rem;font-size:0.95rem;">Save Recipe</button>
+        <button type="button" class="btn-secondary" id="cancel-edit-btn" style="display:none;padding:0.9rem 2rem;" onclick="cancelEdit()">Cancel</button>
       </div>
       <p class="add-suggest-link">Suggestions? Ideas for improvement? Bugs? Want a feature you don't see? <a href="#" onclick="showPage('suggestions'); return false;">Fill out this form</a></p>
     </div>
@@ -408,7 +525,7 @@
   <!-- SUGGESTIONS PAGE -->
   <div id="page-suggestions" class="page">
     <div class="suggestions-page">
-      <h1 class="section-title">Suggestions</h1>
+      <h1 class="section-title" data-page-title tabindex="-1">Suggestions</h1>
       <hr class="section-rule" style="margin-bottom:1.5rem">
 
       <div id="suggest-form-area">
@@ -433,19 +550,19 @@
             <input type="text" class="form-input" id="sug-name" placeholder="Optional">
           </div>
         </div>
-        <button class="btn-primary" id="sug-save-btn" onclick="saveSuggestion()" style="padding:0.9rem 2.5rem;font-size:0.95rem;">Send Suggestion</button>
+        <button type="button" class="btn-primary" id="sug-save-btn" onclick="saveSuggestion()" style="padding:0.9rem 2.5rem;font-size:0.95rem;">Send Suggestion</button>
       </div>
 
       <!-- discreet, unlabeled editor entrance. hidden from screen readers and
            skipped by the tab key so it stays as quiet as it looks. -->
-      <button class="editor-dot" id="editor-dot" onclick="openEditorGate()" aria-hidden="true" tabindex="-1"></button>
+      <button type="button" class="editor-dot" id="editor-dot" onclick="openEditorGate()" aria-hidden="true" tabindex="-1"></button>
 
       <!-- editor unlock (hidden until the dot is clicked) -->
       <div class="editor-gate" id="editor-gate" style="display:none;">
         <label class="form-label" for="editor-pw">kaitlyn only access</label>
         <div class="editor-gate-row">
-          <input type="password" class="form-input" id="editor-pw" placeholder="••••••" onkeydown="if(event.key==='Enter')unlockInbox()">
-          <button class="btn-secondary" onclick="unlockInbox()" style="padding:.6rem 1.2rem;">Open</button>
+          <input type="password" class="form-input" id="editor-pw" autocomplete="off" placeholder="••••••" onkeydown="if(event.key==='Enter')unlockInbox()">
+          <button type="button" class="btn-secondary" onclick="unlockInbox()" style="padding:.6rem 1.2rem;">Open</button>
         </div>
         <div id="editor-pw-error" role="alert" style="color:var(--brick);font-family:var(--font-mono);font-size:.72rem;min-height:1em;margin-top:.5rem;"></div>
       </div>
@@ -454,6 +571,14 @@
       <div class="editor-inbox" id="editor-inbox" style="display:none;">
         <h2 class="section-title" style="font-size:1.4rem;">Suggestion Inbox</h2>
         <p class="suggest-intro" style="font-size:.85rem;">Read-only. Editing is now on for recipes — open any recipe to edit or delete it.</p>
+        <div class="list-actions">
+          <!-- saves every recipe + suggestion to a file on your computer.
+               worth doing now and then: it's the only copy that isn't in supabase. -->
+          <button type="button" class="btn-action" onclick="downloadBackup()">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          Download a backup
+          </button>
+        </div>
         <div id="inbox-list"></div>
       </div>
     </div>
@@ -472,6 +597,7 @@ console.log(`%c
 `, 'color: #9b4f2a; font-family: monospace;');
 console.log('%cello! you found the console!', 'font-size: 16px; font-weight: bold; color: #3d2b14;');
 console.log('%c(p.s. yes the password is in the source code. no i\'m not fixing it.)', 'font-size: 11px; color: #8a7a68;');
+console.log('%cmerry christmas 🎄', 'font-size: 13px; color: #b3202c;');
 
 // hi hackers! enjoy grandma's dill dip ig
 const CORRECT_PASSWORD = "skker1991";
@@ -547,6 +673,98 @@ function hideMsg(id) {
   if (el) el.style.display = 'none';
 }
 
+// hands the browser a file to save, without touching the server
+function saveFile(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ── Christmas theme ─────────────────────────────────────
+// the theme is set in the <head> before paint. everything here is the
+// turn-it-on-and-off plumbing: the nav toggle, the snow, the lights.
+const THEME_KEY = 'dorn_theme';
+
+function currentTheme() { return document.documentElement.getAttribute('data-theme') || 'classic'; }
+function isChristmas()  { return currentTheme() === 'christmas'; }
+
+function prefersReducedMotion() {
+  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  const btn = document.getElementById('theme-toggle');
+  if (btn) {
+    btn.setAttribute('aria-pressed', theme === 'christmas' ? 'true' : 'false');
+    const label = btn.querySelector('.tt-label');
+    if (label) label.textContent = theme === 'christmas' ? 'Christmas on' : 'Christmas off';
+  }
+  buildLights();
+  if (theme === 'christmas') startSnow(); else stopSnow();
+  rebuildRansomHeader(); // festive letter colors vs. the original retro ones
+  rebuildQuotes();       // christmas quotes join the rotation
+}
+
+// your choice is remembered, so this doesn't flip back to christmas in January
+function toggleTheme() {
+  const next = isChristmas() ? 'classic' : 'christmas';
+  try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+  applyTheme(next);
+}
+
+let snowOn = false;
+function startSnow() {
+  const layer = document.getElementById('snow');
+  if (!layer || snowOn || prefersReducedMotion()) return;
+  const count = window.innerWidth < 600 ? 16 : 28;
+  let html = '';
+  for (let i = 0; i < count; i++) {
+    const size = (3 + Math.random() * 5).toFixed(1);
+    html += '<span class="flake" style="' +
+      'left:' + (Math.random() * 100).toFixed(2) + '%;' +
+      'width:' + size + 'px;height:' + size + 'px;' +
+      '--drift:' + (Math.random() * 80 - 40).toFixed(0) + 'px;' +
+      'opacity:' + (0.45 + Math.random() * 0.45).toFixed(2) + ';' +
+      'animation-duration:' + (9 + Math.random() * 11).toFixed(1) + 's;' +
+      'animation-delay:-' + (Math.random() * 20).toFixed(1) + 's;' +
+      '"></span>';
+  }
+  layer.innerHTML = html;
+  snowOn = true;
+}
+function stopSnow() {
+  const layer = document.getElementById('snow');
+  if (layer) layer.innerHTML = '';
+  snowOn = false;
+}
+
+// a string of lights hanging under the nav bar. count depends on screen width
+// so they stay evenly spaced on a phone and on a laptop.
+function buildLights() {
+  const el = document.getElementById('lights');
+  if (!el) return;
+  if (!isChristmas()) { el.innerHTML = ''; return; }
+  const count = Math.max(7, Math.min(28, Math.floor(window.innerWidth / 46)));
+  let html = '';
+  for (let i = 0; i < count; i++) {
+    html += '<span class="bulb" style="animation-delay:' + ((i * 0.37) % 3.2).toFixed(2) + 's"></span>';
+  }
+  el.innerHTML = html;
+}
+
+// redraw the lights when the window changes size, but not on every pixel
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(buildLights, 200);
+});
+
 // ── Quotes ──────────────────────────────────────────────
 // rotating quotes on the homepage!
 const QUOTES = [
@@ -554,47 +772,77 @@ const QUOTES = [
   { text: "If you are what you eat, then I only want to eat the good stuff.", attr: "Remy — Ratatouille, 2007" },
   { text: "Is butter a carb?", attr: "Regina George — Mean Girls, 2004" },
   { text: "To eat good food is to be close to God.", attr: "Primo — Big Night, 1996" },
-  { text: "Leave the gun. Take the cannoli.", attr: "Clemenza — The Godfather, 1972" },
-  { text: "If you have a quote suggestion, please tell Kaitlyn.", attr: ":)" }
+  { text: "Leave the gun. Take the cannoli.", attr: "Clemenza — The Godfather, 1972" }
 ];
 
+// the christmas rotation. these are the ONLY quotes shown while the
+// christmas theme is on — the list above is what comes back in January.
+const XMAS_QUOTES = [
+  { text: "A lovely cheese pizza, just for me.", attr: "Kevin McCallister — Home Alone, 1990" },
+  { text: "Save the neck for me, Clark.", attr: "Aunt Bethany — Christmas Vacation, 1989" },
+  { text: "Be sure to drink your Ovaltine.", attr: "Little Orphan Annie — A Christmas Story, 1983" },
+  { text: "Candy, candy canes, candy corns and syrup.", attr: "Buddy, on the four main food groups — Elf, 2003" },
+  { text: "Mulled wine, heavy on the cinnamon and light on the cloves.", attr: "Clarence — It's a Wonderful Life, 1946" }
+];
+
+const SIGNOFF_QUOTE = { text: "If you have a quote suggestion, please tell Kaitlyn.", attr: ":)" };
+
+let quoteList = [];
 let currentQuote = 0;
 let quoteTimer = null;
+let quoteToken = 0; // stops two fast clicks from fighting over the same text
 
-function initQuotes() {
-  if (quoteTimer) return; // don't stack up a second timer if this runs twice
+// christmas mode runs the festive quotes on their own; switching the theme
+// off brings the year-round list back
+function activeQuotes() {
+  return isChristmas()
+    ? [...XMAS_QUOTES, SIGNOFF_QUOTE]
+    : [...QUOTES, SIGNOFF_QUOTE];
+}
+
+// (re)builds the dots and restarts the rotation. called on first load and
+// again whenever the theme changes, since the list changes with it.
+function rebuildQuotes() {
   const dotsEl = document.getElementById('quote-dots');
-  dotsEl.innerHTML = QUOTES.map((_, i) =>
-    `<button class="qdot ${i===0?'active':''}" onclick="goToQuote(${i})" aria-label="Quote ${i+1}"></button>`
+  if (!dotsEl) return;
+  quoteList = activeQuotes();
+  dotsEl.innerHTML = quoteList.map((_, i) =>
+    `<button type="button" class="qdot ${i === 0 ? 'active' : ''}" onclick="goToQuote(${i})" aria-label="Quote ${i + 1}"></button>`
   ).join('');
   showQuote(0, false);
-  quoteTimer = setInterval(() => advanceQuote(), 8000);
+  clearInterval(quoteTimer);
+  quoteTimer = setInterval(advanceQuote, 8000);
 }
 
 function showQuote(idx, animate) {
   const textEl = document.getElementById('quote-text');
   const attrEl = document.getElementById('quote-attr');
   const dots = document.querySelectorAll('.qdot');
-  if (animate) {
+  if (!textEl || !attrEl || !quoteList.length) return;
+  const q = quoteList[idx];
+  const token = ++quoteToken;
+  if (animate && !prefersReducedMotion()) {
     textEl.classList.add('fade'); attrEl.classList.add('fade');
     setTimeout(() => {
-      textEl.textContent = '\u201c' + QUOTES[idx].text + '\u201d';
-      attrEl.textContent = QUOTES[idx].attr;
+      if (token !== quoteToken) return; // a newer quote won the race
+      textEl.textContent = '“' + q.text + '”';
+      attrEl.textContent = q.attr;
       textEl.classList.remove('fade'); attrEl.classList.remove('fade');
     }, 600);
   } else {
-    textEl.textContent = '\u201c' + QUOTES[idx].text + '\u201d';
-    attrEl.textContent = QUOTES[idx].attr;
+    textEl.textContent = '“' + q.text + '”';
+    attrEl.textContent = q.attr;
+    textEl.classList.remove('fade'); attrEl.classList.remove('fade');
   }
   dots.forEach((d, i) => d.classList.toggle('active', i === idx));
   currentQuote = idx;
 }
 
-function advanceQuote() { showQuote((currentQuote + 1) % QUOTES.length, true); }
+function advanceQuote() { showQuote((currentQuote + 1) % quoteList.length, true); }
 function goToQuote(idx) {
   clearInterval(quoteTimer);
   showQuote(idx, true);
-  quoteTimer = setInterval(() => advanceQuote(), 8000);
+  quoteTimer = setInterval(advanceQuote, 8000);
 }
 
 // ── App state ────────────────────────────────────────────
@@ -607,6 +855,8 @@ let activeCourse = "All";
 let currentDetailId = null;  // which recipe the detail page is showing
 let editingId = null;        // set while the form is editing instead of adding
 let isEditor = false;        // true once the editor password has been entered
+let lastFiltered = [];       // whatever the Recipes page is currently showing
+let isSaving = false;        // blocks a double-click from saving twice
 
 // ── Getting in ───────────────────────────────────────────
 // checks if the password is right
@@ -628,10 +878,11 @@ function checkPw() {
 function enterSite() {
   document.getElementById('password-screen').style.display = 'none';
   document.getElementById('site').style.display = 'block';
+  document.body.classList.add('unlocked'); // the print styles look for this
   if (hasFlag('dorn_editor')) isEditor = true;
   // make the home page the first browser-history entry so Back works in-app
   try { history.replaceState({ view: 'page', name: 'home' }, ''); } catch (e) {}
-  initQuotes();
+  applyTheme(currentTheme()); // starts the snow, lights, quotes and logo
   loadAndRender();
 }
 
@@ -641,7 +892,7 @@ async function loadAndRender() {
   setupCardListeners();
   showLoadingState();
   try {
-    allRecipes = await loadRecipes();
+    allRecipes = await loadRecipes() || [];
     populateCuisineSuggestions();
     renderHome();
     renderRecipes();
@@ -666,7 +917,7 @@ function showLoadingState() {
 // includes a "try again" button so nobody's stuck staring at a blank page
 function showErrorState() {
   const msg = `<div class="no-results">Couldn't load the recipes right now.
-    <br><button class="cat-btn" style="margin-top:1rem;" onclick="loadAndRender()">Try again</button></div>`;
+    <br><button type="button" class="cat-btn" style="margin-top:1rem;" onclick="loadAndRender()">Try again</button></div>`;
   document.getElementById('home-recent').innerHTML = msg;
   document.getElementById('recipes-grid').innerHTML = msg;
   document.getElementById('recipes-count').textContent = '';
@@ -681,13 +932,18 @@ function showPage(name, fromHistory, opts) {
   // unless we're the ones sending you there to edit something
   if (!(opts && opts.keepEdit)) exitEditMode();
 
+  const pageEl = document.getElementById('page-' + name);
+  if (!pageEl) return;
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.getElementById('page-' + name).classList.add('active');
+  pageEl.classList.add('active');
   setActiveNav(name);
   if (name === 'home') renderHome();
   if (name === 'recipes') { renderRecipes(); buildCatFilters(); }
   if (name === 'suggestions') resetSuggestionsView();
   window.scrollTo({ top: 0 }); // always start a new page at the top
+  // move focus to the new page's heading so screen readers announce it
+  const heading = pageEl.querySelector('[data-page-title]');
+  if (heading) heading.focus({ preventScroll: true });
   if (!fromHistory) pushView({ view: 'page', name });
 }
 
@@ -784,8 +1040,10 @@ function renderHome() {
   grid.innerHTML = recent.length
     ? recent.map(r => recipeCardHTML(r)).join('')
     : '<div class="loading">No recipes yet — add the first one!</div>';
+  // the counts skip blanks now — a recipe saved without a category used to
+  // count as a category of its own
   document.getElementById('total-count').textContent = allRecipes.length;
-  document.getElementById('cat-count').textContent = new Set(allRecipes.map(r => r.category)).size;
+  document.getElementById('cat-count').textContent = new Set(allRecipes.map(r => r.category).filter(Boolean)).size;
   document.getElementById('cuisine-count').textContent = new Set(allRecipes.map(r => r.cuisine).filter(Boolean)).size;
 }
 
@@ -869,7 +1127,7 @@ function buildCatFilters() {
 
 function renderFilterRow(elId, values, activeVal, kind) {
   document.getElementById(elId).innerHTML = values.map(v =>
-    `<button class="cat-btn ${v===activeVal?'active':''}" aria-pressed="${v===activeVal}" data-kind="${kind}" data-value="${escapeHTML(v)}">${escapeHTML(v)}</button>`
+    `<button type="button" class="cat-btn ${v===activeVal?'active':''}" aria-pressed="${v===activeVal}" data-kind="${kind}" data-value="${escapeHTML(v)}">${escapeHTML(v)}</button>`
   ).join('');
 }
 
@@ -923,10 +1181,10 @@ function setFilter(dim, value) {
 function filterRecipes() {
   const query = document.getElementById('search-input').value.toLowerCase().trim();
   const filtered = allRecipes.map(normalize).filter(r => {
-    // search looks across name, ingredients, who submitted it,
+    // search looks across name, ingredients, who submitted it, the notes,
     // and the category/cuisine/course tags — not just the name
     const haystack = [
-      r.name, r.category, r.cuisine, r.course, r.submittedBy,
+      r.name, r.category, r.cuisine, r.course, r.submittedBy, r.notes,
       ...(r.ingredients || [])
     ].join(' ').toLowerCase();
     return haystack.includes(query) &&
@@ -934,9 +1192,12 @@ function filterRecipes() {
       (activeCuisine === 'All' || r.cuisine === activeCuisine) &&
       (activeCourse === 'All' || r.course === activeCourse);
   });
+  lastFiltered = filtered; // the PDF cookbook button uses this
   const grid = document.getElementById('recipes-grid');
   const noRes = document.getElementById('no-results');
+  const cookbookBtn = document.getElementById('cookbook-btn');
   document.getElementById('recipes-count').textContent = `${filtered.length} recipe${filtered.length!==1?'s':''}`;
+  if (cookbookBtn) cookbookBtn.style.display = filtered.length ? 'flex' : 'none';
   if (filtered.length === 0) { grid.innerHTML = ''; noRes.style.display = 'block'; }
   else { noRes.style.display = 'none'; grid.innerHTML = filtered.map(r => recipeCardHTML(r)).join(''); }
 }
@@ -945,14 +1206,16 @@ function renderRecipes() { filterRecipes(); }
 
 // ── Recipe detail ────────────────────────────────────────
 function openDetail(id, fromHistory) {
-  const raw = allRecipes.find(x => x.id === id);
-  if (!raw) return;
+  const raw = allRecipes.find(x => String(x.id) === String(id));
+  // the recipe is gone (deleted here, or in another tab, then Back pressed) —
+  // send them to the list instead of leaving a stale page on screen
+  if (!raw) { showPage('recipes', fromHistory); return; }
   const r = normalize(raw);
   currentDetailId = r.id;
   const tags = escapeHTML([r.category, r.cuisine, r.course].filter(Boolean).join(' · '));
   document.getElementById('detail-content').innerHTML = `
     <div class="detail-category">${tags}</div>
-    <h1 class="detail-title">${escapeHTML(r.name)}</h1>
+    <h1 class="detail-title" data-page-title tabindex="-1">${escapeHTML(r.name)}</h1>
     <div class="detail-meta">
       ${r.time ? `<span>Time: ${escapeHTML(r.time)}</span>` : ''}
       ${r.servings ? `<span>Serves: ${escapeHTML(r.servings)}</span>` : ''}
@@ -968,6 +1231,8 @@ function openDetail(id, fromHistory) {
   document.getElementById('page-detail').classList.add('active');
   setActiveNav('detail');
   window.scrollTo({ top: 0 }); // jump to the top so you start reading at the title
+  const heading = document.querySelector('#page-detail .detail-title');
+  if (heading) heading.focus({ preventScroll: true });
   if (!fromHistory) pushView({ view: 'detail', id });
 }
 
@@ -979,184 +1244,289 @@ function refreshEditorButtons() {
 }
 
 // ── PDF download ─────────────────────────────────────────
-async function downloadRecipePDF() {
-  const btn = document.getElementById('download-btn');
-  const restoreBtn = () => {
-    btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg> Download PDF`;
-    btn.style.pointerEvents = '';
-    btn.style.opacity = '';
+// the PDF used to be built by scraping the detail page's HTML, which meant it
+// broke any time that markup changed and could only ever do one recipe. it now
+// builds straight from the recipe data, so the same code prints one recipe or
+// the whole cookbook.
+const PDF_LIB_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+
+async function ensureJsPDF() {
+  if (!window.jspdf) {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      // a dead CDN fires onerror, but a *slow* one just hangs - so give up
+      // after 15s rather than leaving the button stuck on "Generating..."
+      const timer = setTimeout(() => reject(new Error('The PDF library took too long to load')), 15000);
+      s.src = PDF_LIB_URL;
+      s.onload = () => { clearTimeout(timer); resolve(); };
+      s.onerror = () => { clearTimeout(timer); reject(new Error('Could not load the PDF library')); };
+      document.head.appendChild(s);
+    });
+  }
+  if (!window.jspdf) throw new Error('Could not load the PDF library');
+  return window.jspdf.jsPDF;
+}
+
+// plain black / white / grey, single column, top to bottom — easy to follow
+// in a kitchen and cheap to print.
+function pdfLayout(doc) {
+  const L = {
+    BLACK: [25, 25, 25],
+    GREY:  [115, 115, 115],
+    LIGHT: [205, 205, 205],
+    margin: 20,
+    pageW: doc.internal.pageSize.getWidth(),
+    pageH: doc.internal.pageSize.getHeight()
   };
+  L.maxW = L.pageW - L.margin * 2;
+  L.y = L.margin;
+  // start a new page if the next thing won't fit
+  L.need = h => { if (L.y + h > L.pageH - L.margin) { doc.addPage(); L.y = L.margin; } };
+  return L;
+}
 
-  btn.textContent = 'Generating...';
-  btn.style.pointerEvents = 'none';
-  btn.style.opacity = '0.6';
+function pdfMasthead(doc, L, rightText) {
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(...L.GREY);
+  doc.text('DORN FAMILY RECIPES', L.margin, L.y);
+  doc.text(rightText || new Date().toLocaleDateString(), L.pageW - L.margin, L.y, { align: 'right' });
+  L.y += 3;
+  doc.setDrawColor(...L.BLACK); doc.setLineWidth(0.4);
+  doc.line(L.margin, L.y, L.pageW - L.margin, L.y);
+  L.y += 10;
+}
 
+// bold section heading with an underline rule
+function pdfHeading(doc, L, label) {
+  L.need(15);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  doc.setTextColor(...L.BLACK);
+  doc.text(label, L.margin, L.y);
+  L.y += 3;
+  doc.setDrawColor(...L.BLACK); doc.setLineWidth(0.4);
+  doc.line(L.margin, L.y, L.pageW - L.margin, L.y);
+  L.y += 7;
+}
+
+// draws one whole recipe starting at wherever L.y currently is
+function pdfDrawRecipe(doc, L, r) {
+  const category = [r.category, r.cuisine, r.course].filter(Boolean).join(' · ');
+  const metaItems = [];
+  if (r.time) metaItems.push('Time: ' + r.time);
+  if (r.servings) metaItems.push('Serves: ' + r.servings);
+  if (r.submittedBy) metaItems.push('By: ' + r.submittedBy);
+
+  // ── category ──
+  if (category) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(...L.GREY);
+    doc.text(category.toUpperCase(), L.margin, L.y);
+    L.y += 7;
+  }
+
+  // ── title ──
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(22);
+  doc.setTextColor(...L.BLACK);
+  doc.splitTextToSize(r.name || 'Recipe', L.maxW).forEach(line => { L.need(9); doc.text(line, L.margin, L.y); L.y += 9; });
+  L.y += 2;
+
+  // ── meta (time / serves / by) between two thin rules ──
+  if (metaItems.length) {
+    doc.setDrawColor(...L.LIGHT); doc.setLineWidth(0.2);
+    doc.line(L.margin, L.y, L.pageW - L.margin, L.y); L.y += 5;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(...L.GREY);
+    doc.text(metaItems.join('     ·     '), L.margin, L.y);
+    L.y += 4;
+    doc.line(L.margin, L.y, L.pageW - L.margin, L.y); L.y += 9;
+  }
+
+  // ── notes ──
+  if (r.notes) {
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...L.GREY);
+    doc.splitTextToSize(r.notes, L.maxW).forEach(line => { L.need(6); doc.text(line, L.margin, L.y); L.y += 5; });
+    L.y += 6;
+  }
+
+  // ── ingredients ──
+  const ingredients = r.ingredients || [];
+  if (ingredients.length) {
+    pdfHeading(doc, L, 'Ingredients');
+    ingredients.forEach(raw => {
+      if (isIngredientHeader(raw)) {
+        L.y += 2;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10.5);
+        doc.setTextColor(...L.BLACK);
+        doc.splitTextToSize(cleanHeaderTitle(raw), L.maxW).forEach(line => { L.need(6); doc.text(line, L.margin, L.y); L.y += 5.5; });
+        L.y += 1.5;
+      } else {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10);
+        doc.splitTextToSize(raw, L.maxW - 6).forEach((line, idx) => {
+          L.need(6);
+          if (idx === 0) { doc.setFillColor(...L.GREY); doc.rect(L.margin + 0.5, L.y - 1.7, 1.5, 1.5, 'F'); }
+          doc.setTextColor(...L.BLACK);
+          doc.text(line, L.margin + 5, L.y);
+          L.y += 5.5;
+        });
+      }
+    });
+    L.y += 6;
+  }
+
+  // ── instructions ──
+  const steps = r.steps || [];
+  if (steps.length) {
+    pdfHeading(doc, L, 'Instructions');
+    steps.forEach((step, i) => {
+      const num = (i + 1) + '.';
+      doc.setFontSize(10);
+      doc.splitTextToSize(step, L.maxW - 9).forEach((line, idx) => {
+        L.need(6.5);
+        if (idx === 0) {
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(...L.BLACK);
+          doc.text(num, L.margin, L.y);
+        }
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(...L.BLACK);
+        doc.text(line, L.margin + 9, L.y);
+        L.y += 5.8;
+      });
+      L.y += 2.5;
+    });
+  }
+}
+
+function pdfPageNumbers(doc, L, skipFirst) {
+  const total = doc.internal.getNumberOfPages();
+  for (let p = skipFirst ? 2 : 1; p <= total; p++) {
+    doc.setPage(p);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(...L.GREY);
+    doc.text(`Page ${p} of ${total}`, L.pageW - L.margin, L.pageH - 10, { align: 'right' });
+  }
+}
+
+function safeFileName(text, fallback) {
+  const safe = String(text || '').replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase();
+  return safe || fallback;
+}
+
+// swaps a button's contents for "working…" and gives you a way to put it back
+function busyButton(btn, label) {
+  if (!btn) return () => {};
+  const original = btn.innerHTML;
+  btn.textContent = label;
+  btn.classList.add('saving-btn');
+  return () => { btn.innerHTML = original; btn.classList.remove('saving-btn'); };
+}
+
+async function downloadRecipePDF() {
+  const raw = allRecipes.find(x => String(x.id) === String(currentDetailId));
+  if (!raw) return;
+  const r = normalize(raw);
+  const restore = busyButton(document.getElementById('download-btn'), 'Generating...');
   // everything below is wrapped so a failed script load (bad wifi, blocked CDN)
   // can't leave the button stuck saying "Generating..." forever
   try {
-    if (!window.jspdf) {
-      await new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-        s.onload = resolve;
-        s.onerror = () => reject(new Error('Could not load the PDF library'));
-        document.head.appendChild(s);
-      });
-    }
-
-    const { jsPDF } = window.jspdf;
+    const jsPDF = await ensureJsPDF();
     const doc = new jsPDF({ unit: 'mm', format: 'letter', orientation: 'portrait' });
-
-    const category = document.querySelector('.detail-category')?.textContent || '';
-    const title = document.querySelector('.detail-title')?.textContent || 'Recipe';
-    const metaItems = [...document.querySelectorAll('.detail-meta span')].map(s => s.textContent);
-    const notes = document.querySelector('.detail-notes')?.textContent || '';
-    const ingredients = [...document.querySelectorAll('.ingredients-box li')].map(li => ({
-      text: li.textContent.trim(),
-      isSection: li.classList.contains('ing-section-title')
-    }));
-    const steps = [...document.querySelectorAll('.step p')].map(p => p.textContent.trim());
-
-    // plain black / white / grey, single column, top to bottom — easy to follow
-    const BLACK = [25, 25, 25];
-    const GREY = [115, 115, 115];
-    const LIGHT = [205, 205, 205];
-
-    const margin = 20;
-    const pageW = doc.internal.pageSize.getWidth();
-    const pageH = doc.internal.pageSize.getHeight();
-    const maxW = pageW - margin * 2;
-    let y = margin;
-
-    // start a new page if the next thing won't fit
-    const need = (h) => { if (y + h > pageH - margin) { doc.addPage(); y = margin; } };
-
-    // ── masthead ──
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(...GREY);
-    doc.text('DORN FAMILY RECIPES', margin, y);
-    doc.text(new Date().toLocaleDateString(), pageW - margin, y, { align: 'right' });
-    y += 3;
-    doc.setDrawColor(...BLACK); doc.setLineWidth(0.4);
-    doc.line(margin, y, pageW - margin, y);
-    y += 10;
-
-    // ── category ──
-    if (category) {
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
-      doc.setTextColor(...GREY);
-      doc.text(category.toUpperCase(), margin, y);
-      y += 7;
-    }
-
-    // ── title ──
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(22);
-    doc.setTextColor(...BLACK);
-    doc.splitTextToSize(title, maxW).forEach(line => { need(9); doc.text(line, margin, y); y += 9; });
-    y += 2;
-
-    // ── meta (time / serves / by) between two thin rules ──
-    if (metaItems.length) {
-      doc.setDrawColor(...LIGHT); doc.setLineWidth(0.2);
-      doc.line(margin, y, pageW - margin, y); y += 5;
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      doc.setTextColor(...GREY);
-      doc.text(metaItems.join('     ·     '), margin, y);
-      y += 4;
-      doc.line(margin, y, pageW - margin, y); y += 9;
-    }
-
-    // ── notes ──
-    if (notes) {
-      doc.setFont('helvetica', 'italic');
-      doc.setFontSize(9.5);
-      doc.setTextColor(...GREY);
-      doc.splitTextToSize(notes, maxW).forEach(line => { need(6); doc.text(line, margin, y); y += 5; });
-      y += 6;
-    }
-
-    // bold section heading with an underline rule
-    const heading = (label) => {
-      need(15);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(13);
-      doc.setTextColor(...BLACK);
-      doc.text(label, margin, y);
-      y += 3;
-      doc.setDrawColor(...BLACK); doc.setLineWidth(0.4);
-      doc.line(margin, y, pageW - margin, y);
-      y += 7;
-    };
-
-    // ── ingredients ──
-    if (ingredients.length) {
-      heading('Ingredients');
-      ingredients.forEach(ing => {
-        if (ing.isSection) {
-          y += 2;
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(10.5);
-          doc.setTextColor(...BLACK);
-          doc.splitTextToSize(ing.text, maxW).forEach(line => { need(6); doc.text(line, margin, y); y += 5.5; });
-          y += 1.5;
-        } else {
-          doc.setFont('helvetica', 'normal');
-          doc.setFontSize(10);
-          doc.splitTextToSize(ing.text, maxW - 6).forEach((line, idx) => {
-            need(6);
-            if (idx === 0) { doc.setFillColor(...GREY); doc.rect(margin + 0.5, y - 1.7, 1.5, 1.5, 'F'); }
-            doc.setTextColor(...BLACK);
-            doc.text(line, margin + 5, y);
-            y += 5.5;
-          });
-        }
-      });
-      y += 6;
-    }
-
-    // ── instructions ──
-    if (steps.length) {
-      heading('Instructions');
-      steps.forEach((step, i) => {
-        const num = (i + 1) + '.';
-        doc.setFontSize(10);
-        doc.splitTextToSize(step, maxW - 9).forEach((line, idx) => {
-          need(6.5);
-          if (idx === 0) {
-            doc.setFont('helvetica', 'bold');
-            doc.setTextColor(...BLACK);
-            doc.text(num, margin, y);
-          }
-          doc.setFont('helvetica', 'normal');
-          doc.setTextColor(...BLACK);
-          doc.text(line, margin + 9, y);
-          y += 5.8;
-        });
-        y += 2.5;
-      });
-    }
-
-    // ── page numbers ──
-    const totalPages = doc.internal.getNumberOfPages();
-    for (let p = 1; p <= totalPages; p++) {
-      doc.setPage(p);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
-      doc.setTextColor(...GREY);
-      doc.text(`Page ${p} of ${totalPages}`, pageW - margin, pageH - 10, { align: 'right' });
-    }
-
-    const safeName = title.replace(/[^a-z0-9]/gi, '_').toLowerCase();
-    doc.save(`${safeName}.pdf`);
+    const L = pdfLayout(doc);
+    pdfMasthead(doc, L);
+    pdfDrawRecipe(doc, L, r);
+    pdfPageNumbers(doc, L, false);
+    doc.save(safeFileName(r.name, 'recipe') + '.pdf');
   } catch (e) {
     console.error(e);
     alert("Couldn't build the PDF right now. Check your connection and try again — or use your browser's Print menu and save as PDF.");
   } finally {
-    restoreBtn();
+    restore();
+  }
+}
+
+// one PDF of everything currently showing on the Recipes page, with a cover
+// and a contents list. filter first if you only want part of the collection.
+async function downloadCookbookPDF() {
+  const recipes = lastFiltered.length ? lastFiltered : allRecipes.map(normalize);
+  if (!recipes.length) return;
+  const restore = busyButton(document.getElementById('cookbook-btn'), 'Building…');
+  try {
+    const jsPDF = await ensureJsPDF();
+    const doc = new jsPDF({ unit: 'mm', format: 'letter', orientation: 'portrait' });
+    const L = pdfLayout(doc);
+
+    // ── cover ──
+    L.y = 70;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(34);
+    doc.setTextColor(...L.BLACK);
+    doc.splitTextToSize('Dorn Family Recipes', L.maxW).forEach(line => { doc.text(line, L.margin, L.y); L.y += 14; });
+    L.y += 2;
+    doc.setDrawColor(...L.BLACK); doc.setLineWidth(0.6);
+    doc.line(L.margin, L.y, L.pageW - L.margin, L.y);
+    L.y += 10;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(12);
+    doc.setTextColor(...L.GREY);
+    if (isChristmas()) { doc.text('Christmas Edition', L.margin, L.y); L.y += 7; }
+    doc.text(recipes.length + (recipes.length === 1 ? ' recipe' : ' recipes'), L.margin, L.y);
+    L.y += 7;
+    doc.text('Printed ' + new Date().toLocaleDateString(), L.margin, L.y);
+
+    // ── contents, grouped by category ──
+    doc.addPage();
+    L.y = L.margin;
+    pdfMasthead(doc, L, 'Contents');
+    const groups = {};
+    recipes.forEach(r => {
+      const key = r.category || 'Other';
+      (groups[key] = groups[key] || []).push(r.name);
+    });
+    sortOptions(Object.keys(groups)).forEach(cat => {
+      L.need(14);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(...L.BLACK);
+      doc.text(cat.toUpperCase(), L.margin, L.y);
+      L.y += 6;
+      groups[cat].slice().sort().forEach(name => {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10);
+        doc.splitTextToSize(name, L.maxW - 6).forEach(line => {
+          L.need(6);
+          doc.setTextColor(...L.BLACK);
+          doc.text(line, L.margin + 5, L.y);
+          L.y += 5.5;
+        });
+      });
+      L.y += 4;
+    });
+
+    // ── one recipe per page, in the order they're showing ──
+    recipes.forEach(r => {
+      doc.addPage();
+      L.y = L.margin;
+      pdfMasthead(doc, L);
+      pdfDrawRecipe(doc, L, r);
+    });
+
+    pdfPageNumbers(doc, L, true); // no number on the cover
+    doc.save('dorn_family_cookbook.pdf');
+  } catch (e) {
+    console.error(e);
+    alert("Couldn't build the cookbook PDF right now. Check your connection and try again.");
+  } finally {
+    restore();
   }
 }
 
@@ -1180,7 +1550,26 @@ function normalizeCuisine(input) {
 }
 
 const FORM_FIELDS = ['f-name','f-category','f-submitted-by','f-cuisine','f-course','f-time','f-servings','f-ingredients','f-instructions','f-notes'];
-function clearForm() { FORM_FIELDS.forEach(id => { document.getElementById(id).value = ''; }); }
+function clearForm() {
+  FORM_FIELDS.forEach(id => {
+    const el = document.getElementById(id);
+    el.value = '';
+    el.classList.remove('field-error');
+  });
+}
+
+// if a recipe was saved with a category (or course) that isn't in the dropdown
+// list any more, editing it used to silently blank the field and the change
+// would get saved. now the old value is added to the list so it survives.
+function ensureSelectOption(sel, value) {
+  if (!sel || !value) return;
+  if (![...sel.options].some(o => o.value === value)) {
+    const o = document.createElement('option');
+    o.value = value;
+    o.textContent = value;
+    sel.appendChild(o);
+  }
+}
 
 // reads the form into the shape Supabase expects
 function readForm() {
@@ -1203,18 +1592,33 @@ function readForm() {
 
 // saves a new recipe, or updates the one being edited
 async function saveRecipe() {
+  if (isSaving) return; // a second click while the first save is in flight
   const recipe = readForm();
 
-  if (!recipe.name || !recipe.category || !recipe.submitted_by || !recipe.ingredients.length || !recipe.steps.length) {
-    showMsg('error-msg', 'Add a name, category, who it\u2019s from, ingredients, and instructions before saving.');
+  // outline whatever's missing and jump to the first one, instead of just
+  // showing a message at the top and leaving you to hunt for it
+  const missing = [
+    ['f-name', !recipe.name],
+    ['f-category', !recipe.category],
+    ['f-submitted-by', !recipe.submitted_by],
+    ['f-ingredients', !recipe.ingredients.length],
+    ['f-instructions', !recipe.steps.length]
+  ];
+  FORM_FIELDS.forEach(id => document.getElementById(id).classList.remove('field-error'));
+  const blanks = missing.filter(([, isBlank]) => isBlank).map(([id]) => id);
+  if (blanks.length) {
+    blanks.forEach(id => document.getElementById(id).classList.add('field-error'));
+    showMsg('error-msg', 'Add a name, category, who it’s from, ingredients, and instructions before saving.');
     hideMsg('success-msg');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById(blanks[0]).focus({ preventScroll: true });
     return;
   }
 
   const saveBtn = document.getElementById('save-btn');
   const editing = editingId !== null;
   const idBeingEdited = editingId;
+  isSaving = true;
   saveBtn.textContent = editing ? 'Updating...' : 'Saving...';
   saveBtn.classList.add('saving-btn');
 
@@ -1249,6 +1653,7 @@ async function saveRecipe() {
       : "Couldn't save the recipe. Check your connection and try again.");
     hideMsg('success-msg');
   } finally {
+    isSaving = false;
     saveBtn.textContent = editingId !== null ? 'Update Recipe' : 'Save Recipe';
     saveBtn.classList.remove('saving-btn');
   }
@@ -1256,22 +1661,28 @@ async function saveRecipe() {
 
 // loads the recipe currently on screen back into the form
 function startEditRecipe() {
-  const raw = allRecipes.find(x => x.id === currentDetailId);
+  const raw = allRecipes.find(x => String(x.id) === String(currentDetailId));
   if (!raw) return;
   const r = normalize(raw);
 
   showPage('add', false, { keepEdit: true });
 
+  const catSel = document.getElementById('f-category');
+  const courseSel = document.getElementById('f-course');
+  ensureSelectOption(catSel, r.category);
+  ensureSelectOption(courseSel, r.course);
+
   document.getElementById('f-name').value = r.name || '';
-  document.getElementById('f-category').value = r.category || '';
+  catSel.value = r.category || '';
   document.getElementById('f-submitted-by').value = r.submittedBy || '';
   document.getElementById('f-cuisine').value = r.cuisine || '';
-  document.getElementById('f-course').value = r.course || '';
+  courseSel.value = r.course || '';
   document.getElementById('f-time').value = r.time || '';
   document.getElementById('f-servings').value = r.servings || '';
   document.getElementById('f-ingredients').value = (r.ingredients || []).join('\n');
   document.getElementById('f-instructions').value = (r.steps || []).join('\n');
   document.getElementById('f-notes').value = r.notes || '';
+  FORM_FIELDS.forEach(id => document.getElementById(id).classList.remove('field-error'));
 
   editingId = r.id;
   document.getElementById('add-heading').textContent = 'Edit Recipe';
@@ -1303,7 +1714,7 @@ function cancelEdit() {
 }
 
 async function deleteCurrentRecipe() {
-  const raw = allRecipes.find(x => x.id === currentDetailId);
+  const raw = allRecipes.find(x => String(x.id) === String(currentDetailId));
   if (!raw) return;
   if (!confirm(`Delete "${raw.name}"? This can't be undone.`)) return;
 
@@ -1312,6 +1723,7 @@ async function deleteCurrentRecipe() {
   try {
     await deleteRecipeRow(raw.id);
     allRecipes = allRecipes.filter(r => r.id !== raw.id);
+    currentDetailId = null;
     populateCuisineSuggestions();
     renderHome();
     buildCatFilters();
@@ -1337,6 +1749,7 @@ async function saveSuggestion() {
   if (!text) {
     showMsg('sug-error', 'Type your suggestion before sending.');
     hideMsg('sug-success');
+    document.getElementById('sug-text').focus();
     return;
   }
 
@@ -1416,6 +1829,22 @@ function renderInbox(items) {
   }).join('');
 }
 
+// dumps every recipe and suggestion into a .json file on your computer.
+// if supabase ever eats the collection, this is what you restore from.
+async function downloadBackup() {
+  let suggestions = [];
+  try { suggestions = await dbFetch('suggestions?select=*&order=created_at.desc') || []; } catch (e) { console.error(e); }
+  const payload = {
+    exported_at: new Date().toISOString(),
+    recipe_count: allRecipes.length,
+    recipes: allRecipes,
+    suggestions: suggestions
+  };
+  const stamp = new Date().toISOString().slice(0, 10);
+  saveFile(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
+           'dorn_recipes_backup_' + stamp + '.json');
+}
+
 // when navigating to the Suggestions tab, always start on the form
 // (so you're not stuck in editor mode from a previous visit)
 function resetSuggestionsView() {
@@ -1430,20 +1859,27 @@ function resetSuggestionsView() {
 // ── builds the cut-out "ransom note" wordmark in the top banner ──
 // each letter is its own paper scrap (different font, color, slight tilt).
 // kept fairly uniform so it reads as a clean little logo on the navy bar —
-// and the navy bar color is deliberately NOT used as any letter color.
+// and the bar's own color is deliberately NOT used as any letter color.
+const SCRAPS_CLASSIC = [
+  {bg:'#C8642B',fg:'#2B1A0E'}, {bg:'#2C7E76',fg:'#EDE4CB'}, {bg:'#E2A52C',fg:'#3A2A06'},
+  {bg:'#C03A2B',fg:'#F3E7CC'}, {bg:'#6F7A3A',fg:'#F3E7CC'}, {bg:'#D98D93',fg:'#3A1C20'},
+  {bg:'#F1E6C8',fg:'#2B2117'}, {bg:'#1E1A16',fg:'#EFE3C6'}
+];
+// christmas scraps: cranberry, pine, brass, snow — no spruce (that's the bar)
+const SCRAPS_XMAS = [
+  {bg:'#B3202C',fg:'#FBF5E6'}, {bg:'#FBF5E6',fg:'#1E2B22'}, {bg:'#C99A2E',fg:'#2A1E06'},
+  {bg:'#8A1B24',fg:'#FBF5E6'}, {bg:'#2E6E5B',fg:'#F1FBF4'}, {bg:'#E2A0A6',fg:'#3A1C20'},
+  {bg:'#D4442F',fg:'#FFF3E6'}, {bg:'#E8DFC9',fg:'#1E2B22'}
+];
+
 function buildRansomHeader(){
   const wrap = document.getElementById('nav-ransom');
-  if(!wrap || wrap.dataset.built) return;
-  wrap.dataset.built = '1';
+  if(!wrap) return;
+  wrap.innerHTML = '';
   // 6 faces now instead of 8. the multiplier is coprime with the list length
   // so the fonts actually cycle instead of repeating every other letter.
   const fonts = ["'Anton',sans-serif","'Shrikhand',serif","'Special Elite',monospace","'Permanent Marker',cursive","Georgia,serif","'Space Mono',monospace"];
-  // no navy in here — the banner itself is navy, so letters skip that color
-  const scraps = [
-    {bg:'#C8642B',fg:'#2B1A0E'}, {bg:'#2C7E76',fg:'#EDE4CB'}, {bg:'#E2A52C',fg:'#3A2A06'},
-    {bg:'#C03A2B',fg:'#F3E7CC'}, {bg:'#6F7A3A',fg:'#F3E7CC'}, {bg:'#D98D93',fg:'#3A1C20'},
-    {bg:'#F1E6C8',fg:'#2B2117'}, {bg:'#1E1A16',fg:'#EFE3C6'}
-  ];
+  const scraps = isChristmas() ? SCRAPS_XMAS : SCRAPS_CLASSIC;
   const rots = [-5,3,-4,5,-2,4,-5,2,3,-3,5,-2,4,-4,2];
   const text = "DORN FAMILY RECIPES";
   let i = 0;
@@ -1467,7 +1903,12 @@ function buildRansomHeader(){
     wrap.appendChild(w);
   });
 }
+// redrawn when the theme changes so the scraps match the palette
+function rebuildRansomHeader(){ buildRansomHeader(); }
+
+// ── startup ─────────────────────────────────────────────
 buildRansomHeader();
+applyTheme(currentTheme()); // snow + lights + quotes on the login screen too
 
 // if you already typed the password earlier this session, skip the login on
 // refresh. sessionStorage clears when the tab closes, so it isn't a permanent
